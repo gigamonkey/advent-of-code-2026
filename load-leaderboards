@@ -16,6 +16,16 @@ import sqlite3
 import sys
 
 SCHEMA = """
+-- One row per leaderboard file: a leaderboard (identified by its owner) for
+-- one event (year).
+CREATE TABLE IF NOT EXISTS boards (
+  event    INTEGER NOT NULL,
+  owner_id INTEGER NOT NULL,
+  day1_ts  INTEGER NOT NULL,  -- Unix seconds when day 1 unlocked
+  num_days INTEGER NOT NULL,
+  PRIMARY KEY (event, owner_id)
+) WITHOUT ROWID;
+
 CREATE TABLE IF NOT EXISTS members (
   member_id INTEGER PRIMARY KEY,
   name      TEXT  -- NULL for anonymous users
@@ -28,6 +38,7 @@ CREATE TABLE IF NOT EXISTS board_members (
   member_id    INTEGER NOT NULL REFERENCES members,
   stars        INTEGER NOT NULL,
   local_score  INTEGER NOT NULL,
+  global_score INTEGER,  -- NULL from 2025 on, when the global leaderboard went away
   last_star_ts INTEGER,  -- Unix seconds; NULL if no stars yet
   PRIMARY KEY (event, owner_id, member_id)
 ) WITHOUT ROWID;
@@ -43,7 +54,8 @@ CREATE TABLE IF NOT EXISTS stars (
 ) WITHOUT ROWID;
 
 -- Stars with the member's name and the seconds elapsed since the puzzle
--- unlocked (midnight US Eastern, i.e. 05:00 UTC).
+-- unlocked (midnight US Eastern, i.e. 05:00 UTC), plus the member's rank for
+-- that star among everyone loaded.
 CREATE VIEW IF NOT EXISTS star_times AS
 SELECT
   event,
@@ -53,7 +65,8 @@ SELECT
   coalesce(name, '(anonymous user #' || member_id || ')') AS name,
   ts,
   datetime(ts, 'unixepoch') AS utc,
-  ts - unixepoch(printf('%04d-12-%02d 05:00:00', event, day)) AS elapsed
+  ts - unixepoch(printf('%04d-12-%02d 05:00:00', event, day)) AS elapsed,
+  rank() OVER (PARTITION BY event, day, part ORDER BY ts, star_index) AS rank
 FROM stars JOIN members USING (member_id);
 """
 
@@ -66,6 +79,16 @@ def load(db, filename):
     owner_id = int(board["owner_id"])
     members = board["members"].values()
 
+    db.execute(
+        """
+        INSERT INTO boards VALUES (?, ?, ?, ?)
+        ON CONFLICT (event, owner_id) DO UPDATE SET
+          day1_ts = excluded.day1_ts,
+          num_days = excluded.num_days
+        """,
+        (event, owner_id, board["day1_ts"], board["num_days"]),
+    )
+
     db.executemany(
         """
         INSERT INTO members (member_id, name) VALUES (?, ?)
@@ -76,10 +99,11 @@ def load(db, filename):
 
     db.executemany(
         """
-        INSERT INTO board_members VALUES (?, ?, ?, ?, ?, ?)
+        INSERT INTO board_members VALUES (?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT (event, owner_id, member_id) DO UPDATE SET
           stars = excluded.stars,
           local_score = excluded.local_score,
+          global_score = excluded.global_score,
           last_star_ts = excluded.last_star_ts
         """,
         [
@@ -89,6 +113,7 @@ def load(db, filename):
                 m["id"],
                 m.get("stars", 0),
                 m.get("local_score", 0),
+                m.get("global_score"),
                 m.get("last_star_ts") or None,
             )
             for m in members
