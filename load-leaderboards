@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+
+"""Load Advent of Code private leaderboard JSON files into a SQLite database.
+
+Usage: ./load-leaderboards [--db leaderboard.db] [leaderboard-*.json ...]
+
+With no file arguments, loads every leaderboard-*.json in the current
+directory. Loading is idempotent: reloading a file (or a newer download of the
+same leaderboard) updates the existing rows rather than duplicating them.
+"""
+
+import argparse
+import glob
+import json
+import sqlite3
+import sys
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS members (
+  member_id INTEGER PRIMARY KEY,
+  name      TEXT  -- NULL for anonymous users
+);
+
+-- One row per member per leaderboard per event (year).
+CREATE TABLE IF NOT EXISTS board_members (
+  event        INTEGER NOT NULL,
+  owner_id     INTEGER NOT NULL,
+  member_id    INTEGER NOT NULL REFERENCES members,
+  stars        INTEGER NOT NULL,
+  local_score  INTEGER NOT NULL,
+  last_star_ts INTEGER,  -- Unix seconds; NULL if no stars yet
+  PRIMARY KEY (event, owner_id, member_id)
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS stars (
+  event       INTEGER NOT NULL,
+  member_id   INTEGER NOT NULL REFERENCES members,
+  day         INTEGER NOT NULL,
+  part        INTEGER NOT NULL,
+  ts          INTEGER NOT NULL,  -- Unix seconds
+  star_index  INTEGER,
+  PRIMARY KEY (event, member_id, day, part)
+) WITHOUT ROWID;
+
+-- Stars with the member's name and the seconds elapsed since the puzzle
+-- unlocked (midnight US Eastern, i.e. 05:00 UTC).
+CREATE VIEW IF NOT EXISTS star_times AS
+SELECT
+  event,
+  day,
+  part,
+  member_id,
+  coalesce(name, '(anonymous user #' || member_id || ')') AS name,
+  ts,
+  datetime(ts, 'unixepoch') AS utc,
+  ts - unixepoch(printf('%04d-12-%02d 05:00:00', event, day)) AS elapsed
+FROM stars JOIN members USING (member_id);
+"""
+
+
+def load(db, filename):
+    with open(filename) as f:
+        board = json.load(f)
+
+    event = int(board["event"])
+    owner_id = int(board["owner_id"])
+    members = board["members"].values()
+
+    db.executemany(
+        """
+        INSERT INTO members (member_id, name) VALUES (?, ?)
+        ON CONFLICT (member_id) DO UPDATE SET name = excluded.name
+        """,
+        [(m["id"], m.get("name")) for m in members],
+    )
+
+    db.executemany(
+        """
+        INSERT INTO board_members VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT (event, owner_id, member_id) DO UPDATE SET
+          stars = excluded.stars,
+          local_score = excluded.local_score,
+          last_star_ts = excluded.last_star_ts
+        """,
+        [
+            (
+                event,
+                owner_id,
+                m["id"],
+                m.get("stars", 0),
+                m.get("local_score", 0),
+                m.get("last_star_ts") or None,
+            )
+            for m in members
+        ],
+    )
+
+    stars = [
+        (event, m["id"], int(day), int(part), star["get_star_ts"], star.get("star_index"))
+        for m in members
+        for day, parts in m.get("completion_day_level", {}).items()
+        for part, star in parts.items()
+    ]
+
+    db.executemany(
+        """
+        INSERT INTO stars VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT (event, member_id, day, part) DO UPDATE SET
+          ts = excluded.ts,
+          star_index = excluded.star_index
+        """,
+        stars,
+    )
+
+    print(f"{filename}: event {event}, board {owner_id}, {len(members)} members, {len(stars)} stars")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--db", default="leaderboard.db", help="SQLite database file (default: %(default)s)")
+    parser.add_argument("files", nargs="*", help="JSON files to load (default: leaderboard-*.json)")
+    args = parser.parse_args()
+
+    files = args.files or sorted(glob.glob("leaderboard-*.json"))
+    if not files:
+        sys.exit("No leaderboard-*.json files found.")
+
+    db = sqlite3.connect(args.db)
+    try:
+        with db:  # One transaction: all files load or none do.
+            db.executescript(SCHEMA)
+            for filename in files:
+                load(db, filename)
+    finally:
+        db.close()
+
+
+if __name__ == "__main__":
+    main()

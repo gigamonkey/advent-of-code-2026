@@ -1,4 +1,4 @@
 .env
 board.json
 classes/
-node_modules/
+node_modules/leaderboard.db
