@@ -15,6 +15,7 @@ if [[ -e "$file" ]]; then
 fi
 
 mkdir -p "$inputs"
+mkdir -p src/net/berkeley/peterseibel
 touch "$inputs/test.data"
 touch "$inputs/test.part1.expected"
 
