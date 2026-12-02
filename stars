@@ -69,6 +69,8 @@ const filterByOpts = (opts) => {
 };
 
 const main = (opts) => {
+  const start = Temporal.PlainDate.from(`${board.event}-12-01`).toZonedDateTime('America/New_York');
+  const midnight = (day) => start.add({days: day - 1}).toInstant();
   const ss = stars(board).filter(filterByOpts(opts));
   const maxNameWidth = ss.map(s => s.name.length).reduce((acc, n) => Math.max(acc, n), 0);
   for (const s of ss) {
