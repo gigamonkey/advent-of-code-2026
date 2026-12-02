@@ -6,6 +6,7 @@ import static java.lang.Math.*;
 import static java.util.Arrays.stream;
 import static java.util.stream.Collectors.*;
 import static java.util.stream.Gatherers.*;
+import static net.berkeley.peterseibel.Data.characters;
 
 import module java.base;
 
@@ -29,15 +30,19 @@ public class Day02_FulminatingFarmland extends Solution<List<String>, Long> {
   }
 
   public Long part2(List<String> program) {
+    long[] counts = counts(program);
+
     long distance = 0;
     int pos = 0;
-    var counts = new HashMap<>(program.stream().collect(groupingBy(c -> c, counting())));
-    while (!counts.isEmpty()) {
-      var c = farthest(pos, counts.keySet());
-      var i = SEQ.indexOf(c);
-      distance += dist(pos, i) + (counts.remove(c) - 1) * 6;
-      pos = i;
+
+    for (int i = 0; i < counts.length; i++) {
+      int p = (6 - i) % 6;
+      if (counts[p] > 0) {
+        distance += dist(pos, p) + (counts[p] - 1) * 6;
+        pos = p;
+      }
     }
+
     return distance;
   }
 
@@ -45,8 +50,12 @@ public class Day02_FulminatingFarmland extends Solution<List<String>, Long> {
     return ((to - from) + 5) % 6 + 1;
   }
 
-  private String farthest(int from, Set<String> cs) {
-    return cs.stream().collect(maxBy(comparingLong(c -> dist(from, SEQ.indexOf(c))))).get();
+  private long[] counts(List<String> program) {
+    var map = new HashMap<>(program.stream().collect(groupingBy(c -> c, counting())));
+    return characters(SEQ).mapToLong(c -> map.getOrDefault(c, 0L)).toArray();
   }
+
+
+
 
 }

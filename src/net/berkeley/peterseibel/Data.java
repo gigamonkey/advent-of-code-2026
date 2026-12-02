@@ -36,7 +36,7 @@ class Data {
    * Contents of path as List of characters.
    */
   public static List<String> asCharacters(Path p) {
-    return asString(p).trim().codePoints().mapToObj(Character::toString).toList();
+    return characters(asString(p).trim()).toList();
   }
 
   /**
@@ -74,5 +74,9 @@ class Data {
    */
   public static Long asLong(Path p) {
     return Long.valueOf(asString(p).trim());
+  }
+
+  public static Stream<String> characters(String s) {
+    return s.codePoints().mapToObj(Character::toString);
   }
 }
