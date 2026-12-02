@@ -33,6 +33,13 @@ class Data {
   }
 
   /**
+   * Contents of path as List of characters.
+   */
+  public static List<String> asCharacters(Path p) {
+    return asString(p).trim().codePoints().mapToObj(Character::toString).toList();
+  }
+
+  /**
    * Contents of path as a two-dimensional arary of one-letter Strings.
    */
   public static String[][] asCharacterGrid(Path p) {
