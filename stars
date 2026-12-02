@@ -6,7 +6,7 @@ import { Command } from 'commander';
 
 const { values, entries } = Object;
 
-const start = Temporal.PlainDate.from('2025-12-01').toZonedDateTime('America/New_York');
+const start = Temporal.PlainDate.from('2026-12-01').toZonedDateTime('America/New_York');
 
 const instant = (seconds) => Temporal.Instant.fromEpochMilliseconds(seconds * 1e3);
 

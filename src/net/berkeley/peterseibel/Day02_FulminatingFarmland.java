@@ -1,9 +1,7 @@
 package net.berkeley.peterseibel;
 
-import static java.util.Comparator.*;
-import static java.lang.Long.parseLong;
 import static java.lang.Math.*;
-import static java.util.Arrays.stream;
+import static java.util.Comparator.*;
 import static java.util.stream.Collectors.*;
 import static java.util.stream.Gatherers.*;
 import static net.berkeley.peterseibel.Data.characters;
@@ -54,8 +52,4 @@ public class Day02_FulminatingFarmland extends Solution<List<String>, Long> {
     var map = new HashMap<>(program.stream().collect(groupingBy(c -> c, counting())));
     return characters(SEQ).mapToLong(c -> map.getOrDefault(c, 0L)).toArray();
   }
-
-
-
-
 }
