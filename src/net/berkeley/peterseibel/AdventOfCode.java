@@ -7,8 +7,10 @@ import module java.base;
 
 public class AdventOfCode {
 
+  private static final int YEAR = 2026;
+
   private static final ZoneId TZ = ZoneId.of("America/New_York");
-  private static final ZonedDateTime START = ZonedDateTime.of(2026, 12, 1, 0, 0, 0, 0, TZ);
+  private static final ZonedDateTime START = ZonedDateTime.of(YEAR, 12, 1, 0, 0, 0, 0, TZ);
   private static final int TODAY = (int) DAYS.between(START, ZonedDateTime.now(TZ)) + 1;
 
   private static List<Solution<?, ?>> solutions;
