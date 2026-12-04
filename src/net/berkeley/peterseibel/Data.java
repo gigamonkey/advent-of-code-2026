@@ -76,10 +76,16 @@ class Data {
     return Long.valueOf(asString(p).trim());
   }
 
+  /**
+   * Stream a String to its one-codepoint substrings.
+   */
   public static Stream<String> characters(String s) {
     return s.codePoints().mapToObj(Character::toString);
   }
 
+  /**
+   * Get a one-letter subtring at a given index.
+   */
   public static String letter(String s, int i) {
     return s.substring(i, i + 1);
   }
