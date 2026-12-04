@@ -1,8 +1,7 @@
 package net.berkeley.peterseibel;
 
-import static java.lang.Math.*;
-import static java.util.stream.Collectors.*;
-import static java.util.stream.Gatherers.*;
+import static java.lang.Math.max;
+import static java.util.stream.Collectors.joining;
 import static net.berkeley.peterseibel.Data.*;
 
 import module java.base;
