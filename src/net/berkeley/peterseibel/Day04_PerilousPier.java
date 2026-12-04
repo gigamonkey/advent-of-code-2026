@@ -14,44 +14,13 @@ public class Day04_PerilousPier extends Solution<List<String>, Long> {
   public Day04_PerilousPier() {
     super(4, Data::asLines, Data::asLong);
   }
-  // 01234567
-  // o??v???y
-
-  // 0 % 3 = 0
-  // 3 % 3 = 0
-
-  // 0 % 4 = 0
-  // 3 % 4 = 3
-  // 7 % 4 = 3
-
-  // 0 % 5 = 0
-  // 3 % 5 = 3
-  // 7 % 5 = 2
-
-  // oryv
-
-  // v???y - 5
-  // v?o?y - 5
-  // vrory - 5
-  // oryvrory
-  // o??v???y
-
-  // ??v?y?
-
-  // yrvryr
-
-
-  // ???v??y?
-  // yvyvyvyv
-  // yv
 
   public Long part1(List<String> lines) {
     return lines.stream().mapToLong(this::instructions).sum();
   }
 
   public Long part2(List<String> lines) {
-    long count = 0;
-    return count;
+    return instructions(lines.stream().collect(joining()));
   }
 
   private long foo(String barcode) {
@@ -64,10 +33,6 @@ public class Day04_PerilousPier extends Solution<List<String>, Long> {
   private long instructions(String barcode) {
     String base = stripWildcards(barcode);
     int unique = countUniqueLetters(base);
-
-    //IO.println("%d unique in %s".formatted(unique, base));
-
-
     for (int s = unique; s < base.length(); s++) {
       if (fitsIn(s, base)) return s;
     }
@@ -92,14 +57,13 @@ public class Day04_PerilousPier extends Solution<List<String>, Long> {
     String[] instructions = new String[size];
     for (int i = 0; i < base.length(); i++) {
       String c = letter(base, i);
-      String current = instructions[i % size];
 
-      if (c.equals("?")) {
-        // nothing
-      } else if (current == null || current.equals(c)) {
+      if (c.equals("?")) continue;
+
+      String current = instructions[i % size];
+      if (current == null || current.equals(c)) {
         instructions[i % size] = c;
       } else {
-        //IO.println("size %d letter %s at %d doesn't match %s".formatted(size, c, i, current));
         return false;
       }
     }
