@@ -79,4 +79,8 @@ class Data {
   public static Stream<String> characters(String s) {
     return s.codePoints().mapToObj(Character::toString);
   }
+
+  public static String letter(String s, int i) {
+    return s.substring(i, i + 1);
+  }
 }
