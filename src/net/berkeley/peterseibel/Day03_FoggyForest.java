@@ -1,8 +1,6 @@
 package net.berkeley.peterseibel;
 
-import static java.lang.Long.parseLong;
 import static java.lang.Math.*;
-import static java.util.Arrays.stream;
 import static java.util.stream.Collectors.*;
 import static java.util.stream.Gatherers.*;
 
@@ -67,12 +65,10 @@ public class Day03_FoggyForest extends Solution<String[][], Long> {
   }
 
   private boolean isRotatedSquare(String[][] grid, int r, int c, int rows, int cols) {
-    return (
-      isTree(grid, r, c) &&
-      isTree(grid, r += rows, c += cols) &&
-      isTree(grid, r += cols, c -= rows) &&
-      isTree(grid, r -= rows, c -= cols)
-    );
+    return (isTree(grid, r, c)
+        && isTree(grid, r += rows, c += cols)
+        && isTree(grid, r += cols, c -= rows)
+        && isTree(grid, r -= rows, c -= cols));
   }
 
   private boolean isTree(String[][] grid, int r, int c) {
@@ -82,5 +78,4 @@ public class Day03_FoggyForest extends Solution<String[][], Long> {
   private boolean inBounds(String[][] grid, int r, int c) {
     return 0 <= r && r < grid.length && 0 <= c && c < grid[r].length;
   }
-
 }

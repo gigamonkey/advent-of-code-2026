@@ -1,8 +1,6 @@
 package net.berkeley.peterseibel;
 
-import static java.lang.Long.parseLong;
 import static java.lang.Math.*;
-import static java.util.Arrays.stream;
 import static java.util.stream.Collectors.*;
 import static java.util.stream.Gatherers.*;
 import static net.berkeley.peterseibel.Data.*;
@@ -23,30 +21,13 @@ public class Day04_PerilousPier extends Solution<List<String>, Long> {
     return instructions(lines.stream().collect(joining()));
   }
 
-  private long foo(String barcode) {
-    long r = instructions(barcode);
-    IO.println("%s -> %d".formatted(barcode, r));
-    return r;
-  }
-
-
   private long instructions(String barcode) {
-    String base = stripWildcards(barcode);
+    String base = barcode.replaceAll("^\\?+|\\?+$", "");
     int unique = countUniqueLetters(base);
-    for (int s = unique; s < base.length(); s++) {
-      if (fitsIn(s, base)) return s;
+    for (int size = unique; size < base.length(); size++) {
+      if (fitsIn(size, base)) return size;
     }
     return max(base.length(), 1);
-  }
-
-  private String stripWildcards(String barcode) {
-    while (!barcode.isEmpty() && barcode.startsWith("?")) {
-      barcode = barcode.substring(1);
-    }
-    while (!barcode.isEmpty() && barcode.endsWith("?")) {
-      barcode = barcode.substring(0, barcode.length() - 1);
-    }
-    return barcode;
   }
 
   private int countUniqueLetters(String barcode) {
@@ -54,20 +35,19 @@ public class Day04_PerilousPier extends Solution<List<String>, Long> {
   }
 
   private boolean fitsIn(int size, String base) {
-    String[] instructions = new String[size];
+    String[] buf = new String[size];
     for (int i = 0; i < base.length(); i++) {
       String c = letter(base, i);
+      int idx = i % size;
 
-      if (c.equals("?")) continue;
-
-      String current = instructions[i % size];
-      if (current == null || current.equals(c)) {
-        instructions[i % size] = c;
+      if (c.equals("?") || c.equals(buf[idx])) {
+        continue;
+      } else if (buf[idx] == null) {
+        buf[idx] = c;
       } else {
         return false;
       }
     }
     return true;
   }
-
 }
