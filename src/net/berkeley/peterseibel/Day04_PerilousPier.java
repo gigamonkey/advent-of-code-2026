@@ -39,12 +39,12 @@ public class Day04_PerilousPier extends Solution<List<String>, Long> {
       String c = letter(base, i);
       int idx = i % size;
 
-      if (c.equals("?") || c.equals(buf[idx])) {
-        continue;
-      } else if (buf[idx] == null) {
-        buf[idx] = c;
-      } else {
-        return false;
+      if (!(c.equals("?") || c.equals(buf[idx]))) {
+        if (buf[idx] == null) {
+          buf[idx] = c;
+        } else {
+          return false;
+        }
       }
     }
     return true;
