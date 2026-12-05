@@ -10,59 +10,70 @@ import module java.base;
 
 public class Day05_RhythmicFactory extends Solution<String, Long> {
 
-  private record Button(LongUnaryOperator op) {
+  private enum ButtonPattern {
+    APPEND("(\\d+)"),
+    MULTIPLY("\\*(\\d+)"),
+    DIVIDE("/(\\d+)"),
+    REPLACE("(\\d+)->(\\d+)"),
+    OCTAL("oct"),
+    BACKSPACE("bksp");
 
-    private static final Pattern APPEND = Pattern.compile("^(\\d+)$");
-    private static final Pattern MULTIPLY = Pattern.compile("^\\*(\\d+)$");
-    private static final Pattern DIVIDE = Pattern.compile("^/(\\d+)$");
-    private static final Pattern REPLACE = Pattern.compile("^(\\d+)->(\\d+)$");
-    private static final Pattern OCTAL = Pattern.compile("^oct$");
-    private static final Pattern BACKSPACE = Pattern.compile("^bksp$");
+    private Pattern pattern;
+
+    private ButtonPattern(String pattern) {
+      this.pattern = Pattern.compile("^%s$".formatted(pattern));
+    }
+
+    public static Button compileOne(String command) {
+      return Arrays.stream(values())
+          .map(p -> new ButtonMatch(p, p.pattern.matcher(command)))
+          .filter(m -> m.matcher().matches())
+          .findFirst()
+          .map(ButtonPattern::toButton)
+          .get();
+    }
+
+    private static Button toButton(ButtonMatch m) {
+      return switch (m.pattern()) {
+        case APPEND -> {
+          long arg = parseLong(m.matcher().group(1));
+          yield new Button(n -> n * 10 + arg);
+        }
+        case MULTIPLY -> {
+          long arg = parseLong(m.matcher().group(1));
+          yield new Button(n -> n * arg);
+        }
+        case DIVIDE -> {
+          long arg = parseLong(m.matcher().group(1));
+          yield new Button(n -> n / arg);
+        }
+        case REPLACE -> {
+          String from = m.matcher().group(1);
+          String to = m.matcher().group(2);
+          yield new Button(n -> parseLong((n + "").replace(from, to)));
+        }
+        case OCTAL -> new Button(n -> parseLong("%o".formatted(n)));
+        case BACKSPACE -> new Button(n -> n / 10);
+      };
+    }
+
+  }
+
+  private record ButtonMatch(ButtonPattern pattern, Matcher matcher) {}
+
+  private record Button(LongUnaryOperator op) {
 
     public long press(long current) {
       return op.applyAsLong(current);
     }
 
     public static List<Button> compile(String text) {
-      return Pattern.compile("\\[(.*?)\\]").matcher(text).results().map(r -> compileOne(r.group(1))).toList();
-    }
-
-    private static Button compileOne(String command) {
-      Matcher m = APPEND.matcher(command);
-      if (m.matches()) {
-        long arg = parseLong(m.group(1));
-        return new Button(n -> n * 10 + arg);
-      }
-
-      m = MULTIPLY.matcher(command);
-      if (m.matches()) {
-        long arg = parseLong(m.group(1));
-        return new Button(n -> n * arg);
-      }
-
-      m = DIVIDE.matcher(command);
-      if (m.matches()) {
-        long arg = parseLong(m.group(1));
-        return new Button(n -> n / arg);
-      }
-
-      m = REPLACE.matcher(command);
-      if (m.matches()) {
-        String from = m.group(1);
-        String to = m.group(2);
-        return new Button(n -> parseLong((n + "").replace(from, to)));
-      }
-
-      m = OCTAL.matcher(command);
-      if (m.matches()) {
-        return new Button(n -> parseLong("%o".formatted(n)));
-      }
-
-      m = BACKSPACE.matcher(command);
-      if (m.matches()) {
-        return new Button(n -> n / 10);
-      }
-      throw new Error("wat! couldn't parse command %s".formatted(command));
+      return Pattern.compile("\\[(.*?)\\]")
+          .matcher(text)
+          .results()
+          .map(r -> r.group(1))
+          .map(ButtonPattern::compileOne)
+          .toList();
     }
   }
 
