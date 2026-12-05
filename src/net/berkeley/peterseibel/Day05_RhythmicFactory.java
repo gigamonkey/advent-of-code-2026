@@ -10,70 +10,71 @@ import module java.base;
 
 public class Day05_RhythmicFactory extends Solution<String, Long> {
 
-  private enum ButtonPattern {
-    APPEND("(\\d+)"),
-    MULTIPLY("\\*(\\d+)"),
-    DIVIDE("/(\\d+)"),
-    REPLACE("(\\d+)->(\\d+)"),
-    OCTAL("oct"),
-    BACKSPACE("bksp");
-
-    private Pattern pattern;
-
-    private ButtonPattern(String pattern) {
-      this.pattern = Pattern.compile("^%s$".formatted(pattern));
-    }
-
-    public static Button compileOne(String command) {
-      return Arrays.stream(values())
-          .map(p -> new ButtonMatch(p, p.pattern.matcher(command)))
-          .filter(m -> m.matcher().matches())
-          .findFirst()
-          .map(ButtonPattern::toButton)
-          .get();
-    }
-
-    private static Button toButton(ButtonMatch m) {
-      return switch (m.pattern()) {
-        case APPEND -> {
-          long arg = parseLong(m.matcher().group(1));
-          yield new Button(n -> n * 10 + arg);
-        }
-        case MULTIPLY -> {
-          long arg = parseLong(m.matcher().group(1));
-          yield new Button(n -> n * arg);
-        }
-        case DIVIDE -> {
-          long arg = parseLong(m.matcher().group(1));
-          yield new Button(n -> n / arg);
-        }
-        case REPLACE -> {
-          String from = m.matcher().group(1);
-          String to = m.matcher().group(2);
-          yield new Button(n -> parseLong((n + "").replace(from, to)));
-        }
-        case OCTAL -> new Button(n -> parseLong("%o".formatted(n)));
-        case BACKSPACE -> new Button(n -> n / 10);
-      };
-    }
-
-  }
-
-  private record ButtonMatch(ButtonPattern pattern, Matcher matcher) {}
-
   private record Button(LongUnaryOperator op) {
-
     public long press(long current) {
       return op.applyAsLong(current);
     }
+  }
 
-    public static List<Button> compile(String text) {
-      return Pattern.compile("\\[(.*?)\\]")
-          .matcher(text)
-          .results()
-          .map(r -> r.group(1))
-          .map(ButtonPattern::compileOne)
-          .toList();
+  private enum ButtonSpec {
+    APPEND("(\\d+)") {
+      public Button toButton(Matcher m) {
+        long arg = parseLong(m.group(1));
+        return new Button(n -> n * 10 + arg);
+      }
+    },
+
+    MULTIPLY("\\*(\\d+)") {
+      public Button toButton(Matcher m) {
+        long arg = parseLong(m.group(1));
+        return new Button(n -> n * arg);
+      }
+    },
+
+    DIVIDE("/(\\d+)") {
+      public Button toButton(Matcher m) {
+        long arg = parseLong(m.group(1));
+        return new Button(n -> n / arg);
+      }
+    },
+
+    REPLACE("(\\d+)->(\\d+)") {
+      public Button toButton(Matcher m) {
+        String from = m.group(1);
+        String to = m.group(2);
+        return new Button(n -> parseLong((n + "").replace(from, to)));
+      }
+    },
+
+    OCTAL("oct") {
+      public Button toButton(Matcher m) {
+        return new Button(n -> parseLong("%o".formatted(n)));
+      }
+    },
+
+    BACKSPACE("bksp") {
+      public Button toButton(Matcher m) {
+        return new Button(n -> n / 10);
+      }
+    };
+
+    private Pattern pattern;
+
+    private ButtonSpec(String pattern) {
+      this.pattern = Pattern.compile("^%s$".formatted(pattern));
+    }
+
+    public abstract Button toButton(Matcher m);
+
+    private static Button compileCommand(String command) {
+      record SpecMatcher(ButtonSpec spec, Matcher matcher) {}
+
+      return Arrays.stream(values())
+          .map(spec -> new SpecMatcher(spec, spec.pattern.matcher(command)))
+          .filter(sm -> sm.matcher().matches())
+          .findFirst()
+          .map(sm -> sm.spec().toButton(sm.matcher()))
+          .get();
     }
   }
 
@@ -82,7 +83,7 @@ public class Day05_RhythmicFactory extends Solution<String, Long> {
   }
 
   public Long part1(String text) {
-    List<Button> buttons = Button.compile(text);
+    List<Button> buttons = compile(text);
     Set<Long> nums = new HashSet<>(Set.of(0L));
 
     Set<Long> current = unmodifiableSet(nums);
@@ -95,13 +96,22 @@ public class Day05_RhythmicFactory extends Solution<String, Long> {
   }
 
   public Long part2(String text) {
-    List<Button> buttons = Button.compile(text);
+    List<Button> buttons = compile(text);
     Set<Long> nums = new HashSet<>(Set.of(0L));
 
     while (nums.addAll(newNumbersLimited(nums, buttons)))
       ;
 
     return total(nums);
+  }
+
+  public static List<Button> compile(String text) {
+    return Pattern.compile("\\[(.*?)\\]")
+        .matcher(text)
+        .results()
+        .map(r -> r.group(1))
+        .map(ButtonSpec::compileCommand)
+        .toList();
   }
 
   private long total(Set<Long> nums) {
