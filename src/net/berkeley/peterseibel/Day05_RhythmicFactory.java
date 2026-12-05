@@ -62,31 +62,9 @@ public class Day05_RhythmicFactory extends Solution<String, Long> {
   }
 
   public Long part1(String text) {
-    long total = 0;
     List<Button> buttons = parse(text);
-    IO.println(buttons);
-    IO.println(buttons.stream().map(b -> b.eval(193)).toList());
-    //Map<List<Button>, Long> nums = new HashMap<>();
-
-
-    // pick first button, store result
-    // Then add all possible next button presses
-
-    return nums(buttons);
-  }
-
-  public Long part2(String text) {
-    long count = 0;
-    return count;
-  }
-
-
-  private List<Button> parse(String text) {
-    return Pattern.compile("\\[(.*?)\\]").matcher(text).results().map(r -> r.group(1)).map(Button::new).toList();
-  }
-
-  private long nums(List<Button> buttons) {
-
+    // IO.println(buttons);
+    // IO.println(buttons.stream().map(b -> b.eval(193)).toList());
     Set<Long> ones = buttons.stream().map(b -> b.eval(0)).collect(toSet());
     Set<Long> twos = ones.stream().flatMap(n -> buttons.stream().map(b -> b.eval(n))).collect(toSet());
     Set<Long> threes = twos.stream().flatMap(n -> buttons.stream().map(b -> b.eval(n))).collect(toSet());
@@ -99,5 +77,33 @@ public class Day05_RhythmicFactory extends Solution<String, Long> {
 
     return nums.stream().mapToLong(n -> n).sum();
   }
+
+  public Long part2(String text) {
+    List<Button> buttons = parse(text);
+
+    Set<Long> nums = new HashSet<>(Set.of(0L));
+    while (true) {
+      Set<Long> nexts = nums
+        .stream()
+        .flatMap(n -> buttons.stream().map(b -> b.eval(n)).filter(m -> m <= 9999))
+        .collect(toCollection(HashSet::new));
+      nexts.removeAll(nums);
+      if (nexts.isEmpty()) {
+        break;
+      } else {
+        nums.addAll(nexts);
+      }
+    }
+
+    return nums.stream().mapToLong(n -> n).sum();
+
+  }
+
+
+  private List<Button> parse(String text) {
+    return Pattern.compile("\\[(.*?)\\]").matcher(text).results().map(r -> r.group(1)).map(Button::new).toList();
+  }
+
+
 
 }
