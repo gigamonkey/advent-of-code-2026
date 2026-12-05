@@ -1,9 +1,7 @@
 package net.berkeley.peterseibel;
 
 import static java.lang.Long.parseLong;
-import static java.lang.Integer.parseInt;
 import static java.lang.Math.*;
-import static java.util.Arrays.stream;
 import static java.util.stream.Collectors.*;
 import static java.util.stream.Gatherers.*;
 
@@ -55,55 +53,45 @@ public class Day05_RhythmicFactory extends Solution<String, Long> {
     }
   }
 
-
-
   public Day05_RhythmicFactory() {
     super(5, Data::asString, Data::asLong);
   }
 
   public Long part1(String text) {
-    List<Button> buttons = parse(text);
-    // IO.println(buttons);
-    // IO.println(buttons.stream().map(b -> b.eval(193)).toList());
-    Set<Long> ones = buttons.stream().map(b -> b.eval(0)).collect(toSet());
-    Set<Long> twos = ones.stream().flatMap(n -> buttons.stream().map(b -> b.eval(n))).collect(toSet());
-    Set<Long> threes = twos.stream().flatMap(n -> buttons.stream().map(b -> b.eval(n))).collect(toSet());
+    List<Button> buttons = buttons(text);
 
-    Set<Long> nums = new HashSet<>();
-    nums.add(0L); // zero presses
-    nums.addAll(ones);
-    nums.addAll(twos);
-    nums.addAll(threes);
+    Set<Long> nums = new HashSet<>(Set.of(0L));
+
+    Set<Long> current = nums;
+    for (int i = 0; i < 3; i++) {
+      current = nextNumbers(current, buttons).collect(toSet());
+      nums.addAll(current);
+    }
 
     return nums.stream().mapToLong(n -> n).sum();
   }
 
   public Long part2(String text) {
-    List<Button> buttons = parse(text);
-
+    List<Button> buttons = buttons(text);
     Set<Long> nums = new HashSet<>(Set.of(0L));
-    while (true) {
-      Set<Long> nexts = nums
-        .stream()
-        .flatMap(n -> buttons.stream().map(b -> b.eval(n)).filter(m -> m <= 9999))
-        .collect(toCollection(HashSet::new));
-      nexts.removeAll(nums);
-      if (nexts.isEmpty()) {
-        break;
-      } else {
-        nums.addAll(nexts);
-      }
-    }
+
+    while (nums.addAll(newNumbersLimited(nums, buttons)))
+      ;
 
     return nums.stream().mapToLong(n -> n).sum();
-
   }
 
+  private Stream<Long> nextNumbers(Set<Long> nums, List<Button> buttons) {
+    return nums.stream().flatMap(n -> buttons.stream().map(b -> b.eval(n)));
+  }
 
-  private List<Button> parse(String text) {
+  private Set<Long> newNumbersLimited(Set<Long> nums, List<Button> buttons) {
+    Set<Long> nexts = nextNumbers(nums, buttons).filter(m -> m <= 9999).collect(toCollection(HashSet::new));
+    nexts.removeAll(nums);
+    return nexts;
+  }
+
+  private static List<Button> buttons(String text) {
     return Pattern.compile("\\[(.*?)\\]").matcher(text).results().map(r -> r.group(1)).map(Button::new).toList();
   }
-
-
-
 }
