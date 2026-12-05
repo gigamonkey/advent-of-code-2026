@@ -11,40 +11,40 @@ public class Day05_RhythmicFactory extends Solution<String, Long> {
 
   private record Button(String command) {
 
-    private static final Pattern NUM = Pattern.compile("^(\\d+)$");
-    private static final Pattern MUL = Pattern.compile("^\\*(\\d+)$");
-    private static final Pattern DIV = Pattern.compile("^/(\\d+)$");
-    private static final Pattern TO = Pattern.compile("^(\\d+)->(\\d+)$");
-    private static final Pattern OCT = Pattern.compile("^oct$");
-    private static final Pattern BKSP = Pattern.compile("^bksp$");
+    private static final Pattern APPEND = Pattern.compile("^(\\d+)$");
+    private static final Pattern MULTIPLY = Pattern.compile("^\\*(\\d+)$");
+    private static final Pattern DIVIDE = Pattern.compile("^/(\\d+)$");
+    private static final Pattern REPLACE = Pattern.compile("^(\\d+)->(\\d+)$");
+    private static final Pattern OCTAL = Pattern.compile("^oct$");
+    private static final Pattern BACKSPACE = Pattern.compile("^bksp$");
 
     public long eval(long current) {
-      Matcher m = NUM.matcher(command);
+      Matcher m = APPEND.matcher(command);
       if (m.matches()) {
         return current * 10 + parseLong(m.group(1));
       }
 
-      m = MUL.matcher(command);
+      m = MULTIPLY.matcher(command);
       if (m.matches()) {
         return current * parseLong(m.group(1));
       }
 
-      m = DIV.matcher(command);
+      m = DIVIDE.matcher(command);
       if (m.matches()) {
         return current / parseLong(m.group(1));
       }
 
-      m = TO.matcher(command);
+      m = REPLACE.matcher(command);
       if (m.matches()) {
         return parseLong((current + "").replace(m.group(1), m.group(2)));
       }
 
-      m = OCT.matcher(command);
+      m = OCTAL.matcher(command);
       if (m.matches()) {
         return parseLong("%o".formatted(current));
       }
 
-      m = BKSP.matcher(command);
+      m = BACKSPACE.matcher(command);
       if (m.matches()) {
         return current / 10;
       }
