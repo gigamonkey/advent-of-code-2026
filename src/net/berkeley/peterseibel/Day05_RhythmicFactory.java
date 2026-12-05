@@ -9,48 +9,50 @@ import module java.base;
 
 public class Day05_RhythmicFactory extends Solution<String, Long> {
 
-  private record Button(String command) {
+  private static final Pattern APPEND = Pattern.compile("^(\\d+)$");
+  private static final Pattern MULTIPLY = Pattern.compile("^\\*(\\d+)$");
+  private static final Pattern DIVIDE = Pattern.compile("^/(\\d+)$");
+  private static final Pattern REPLACE = Pattern.compile("^(\\d+)->(\\d+)$");
+  private static final Pattern OCTAL = Pattern.compile("^oct$");
+  private static final Pattern BACKSPACE = Pattern.compile("^bksp$");
 
-    private static final Pattern APPEND = Pattern.compile("^(\\d+)$");
-    private static final Pattern MULTIPLY = Pattern.compile("^\\*(\\d+)$");
-    private static final Pattern DIVIDE = Pattern.compile("^/(\\d+)$");
-    private static final Pattern REPLACE = Pattern.compile("^(\\d+)->(\\d+)$");
-    private static final Pattern OCTAL = Pattern.compile("^oct$");
-    private static final Pattern BACKSPACE = Pattern.compile("^bksp$");
-
-    public long eval(long current) {
-      Matcher m = APPEND.matcher(command);
-      if (m.matches()) {
-        return current * 10 + parseLong(m.group(1));
-      }
-
-      m = MULTIPLY.matcher(command);
-      if (m.matches()) {
-        return current * parseLong(m.group(1));
-      }
-
-      m = DIVIDE.matcher(command);
-      if (m.matches()) {
-        return current / parseLong(m.group(1));
-      }
-
-      m = REPLACE.matcher(command);
-      if (m.matches()) {
-        return parseLong((current + "").replace(m.group(1), m.group(2)));
-      }
-
-      m = OCTAL.matcher(command);
-      if (m.matches()) {
-        return parseLong("%o".formatted(current));
-      }
-
-      m = BACKSPACE.matcher(command);
-      if (m.matches()) {
-        return current / 10;
-      }
-
-      throw new Error("wat! can't parse %s".formatted(command));
+  private LongUnaryOperator compileButton(String command) {
+    Matcher m = APPEND.matcher(command);
+    if (m.matches()) {
+      long arg = parseLong(m.group(1));
+      return n -> n * 10 + arg;
     }
+
+    m = MULTIPLY.matcher(command);
+    if (m.matches()) {
+      long arg = parseLong(m.group(1));
+      return n -> n * arg;
+    }
+
+    m = DIVIDE.matcher(command);
+    if (m.matches()) {
+      long arg = parseLong(m.group(1));
+      return n -> n / arg;
+    }
+
+    m = REPLACE.matcher(command);
+    if (m.matches()) {
+      String from = m.group(1);
+      String to = m.group(2);
+      return n -> parseLong((n + "").replace(from, to));
+    }
+
+    m = OCTAL.matcher(command);
+    if (m.matches()) {
+      return n -> parseLong("%o".formatted(n));
+    }
+
+    m = BACKSPACE.matcher(command);
+    if (m.matches()) {
+      return n -> n / 10;
+    }
+    throw new Error("wat! couldn't parse command %s".formatted(command));
+
   }
 
   public Day05_RhythmicFactory() {
@@ -58,7 +60,7 @@ public class Day05_RhythmicFactory extends Solution<String, Long> {
   }
 
   public Long part1(String text) {
-    List<Button> buttons = buttons(text);
+    List<LongUnaryOperator> buttons = buttons(text);
 
     Set<Long> nums = new HashSet<>(Set.of(0L));
 
@@ -72,7 +74,7 @@ public class Day05_RhythmicFactory extends Solution<String, Long> {
   }
 
   public Long part2(String text) {
-    List<Button> buttons = buttons(text);
+    List<LongUnaryOperator> buttons = buttons(text);
     Set<Long> nums = new HashSet<>(Set.of(0L));
 
     while (nums.addAll(newNumbersLimited(nums, buttons)))
@@ -81,17 +83,17 @@ public class Day05_RhythmicFactory extends Solution<String, Long> {
     return nums.stream().mapToLong(n -> n).sum();
   }
 
-  private Stream<Long> nextNumbers(Set<Long> nums, List<Button> buttons) {
-    return nums.stream().flatMap(n -> buttons.stream().map(b -> b.eval(n)));
+  private Stream<Long> nextNumbers(Set<Long> nums, List<LongUnaryOperator> buttons) {
+    return nums.stream().flatMap(n -> buttons.stream().map(b -> b.applyAsLong(n)));
   }
 
-  private Set<Long> newNumbersLimited(Set<Long> nums, List<Button> buttons) {
+  private Set<Long> newNumbersLimited(Set<Long> nums, List<LongUnaryOperator> buttons) {
     Set<Long> nexts = nextNumbers(nums, buttons).filter(m -> m <= 9999).collect(toCollection(HashSet::new));
     nexts.removeAll(nums);
     return nexts;
   }
 
-  private static List<Button> buttons(String text) {
-    return Pattern.compile("\\[(.*?)\\]").matcher(text).results().map(r -> r.group(1)).map(Button::new).toList();
+  private List<LongUnaryOperator> buttons(String text) {
+    return Pattern.compile("\\[(.*?)\\]").matcher(text).results().map(r -> r.group(1)).map(this::compileButton).toList();
   }
 }
