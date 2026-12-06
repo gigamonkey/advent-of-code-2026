@@ -16,6 +16,11 @@ public class Day06_ObscuredAirfield extends Solution<List<String>, Integer> {
   }
 
   public Integer part1(List<String> lines) {
+    int[][] grid = layout(lines);
+    return grid[grid.length / 2][grid.length / 2];
+  }
+
+  private int[][] layout(List<String> lines) {
     // Four corners have only two connections
     // Edges have only three connections
     // Interior lights have four connections
@@ -97,14 +102,110 @@ public class Day06_ObscuredAirfield extends Solution<List<String>, Integer> {
 
     showGrid(grid);
 
-
-    return grid[size / 2][size / 2];
+    return grid;
   }
-
 
   public Integer part2(List<String> lines) {
+    // The light with ID 1 goes at coordinates 47,30.
+    // The light with ID 2 goes at coordinates 29,59.
+    // The light with ID 3 goes at coordinates 56,35.
+
+    // place lights as in part1
+    int[][] grid = layout(lines);
+
+    if (grid.length == 3) return 0;
+
+    // zero
+    IO.println(solution(grid).or(
+      () -> solution(transpose(grid)).or(
+        () -> solution(flipRows(grid)).or(
+          () -> solution(transpose(flipRows(grid))).or(
+            () -> solution(flipRows(transpose(grid))).or(
+              () -> solution(flipColumns(grid)).or(
+                () -> solution(flipColumns(flipRows(grid))).or(
+                  () -> solution(flipRows(transpose(flipRows(grid)))))))))))
+               .get());
     return 0;
   }
+
+  private int[][] transpose(int[][] grid) {
+    int[][] transposed = new int[grid.length][grid[0].length];
+    for (int r = 0; r < grid.length; r++) {
+      for (int c = 0; c < grid[0].length; c++) {
+        transposed[r][c] = grid[c][r];
+      }
+    }
+    return transposed;
+  }
+
+  private int[][] flipRows(int[][] grid) {
+    int[][] flipped = new int[grid.length][grid[0].length];
+    for (int r = 0; r < grid.length; r++) {
+      for (int c = 0; c < grid[0].length; c++) {
+        flipped[grid.length - 1 - r][c] = grid[r][c];
+      }
+    }
+    return flipped;
+  }
+
+  private int[][] flipColumns(int[][] grid) {
+    int[][] flipped = new int[grid.length][grid[0].length];
+    for (int r = 0; r < grid.length; r++) {
+      for (int c = 0; c < grid[0].length; c++) {
+        flipped[r][grid[r].length - 1 - c] = grid[r][c];
+      }
+    }
+    return flipped;
+  }
+
+  private Optional<Coord> solution(int[][] grid) {
+    if (oriented(grid)) {
+      var one = locateN(grid, 1);
+      var rowOffset = 47 - one.row();
+      var colOffset = 30 - one.col();
+      var twentyTwentySix = locateN(grid, 2026);
+      return Optional.of(new Coord(twentyTwentySix.row() + rowOffset, twentyTwentySix.col() + colOffset));
+    } else {
+      return Optional.empty();
+    }
+  }
+
+  record Coord(int row, int col) {}
+
+  private boolean oriented(int[][] grid) {
+    //IO.println("grid size: %d by %d".formatted(grid.length, grid[0].length));
+    //return grid[47][30] == 1 && grid[29][59] == 2 && grid[56][35] == 3;
+
+    var one = locateN(grid, 1);
+    var two = locateN(grid, 2);
+    var three = locateN(grid, 3);
+
+    return (
+      two.row() < one.row() && one.row() < three.row() &&
+      one.col() < three.col() && three.col() < two.col()
+    );
+
+  }
+
+  private String locate2026(int[][] grid) {
+    for (int r = 0; r < grid.length; r++) {
+      for (int c = 0; c < grid[r].length; c++) {
+        if (grid[r][c] == 2026) return "%d,%d".formatted(r, c);
+      }
+    }
+    throw new Error("2026 not found!");
+  }
+
+  private Coord locateN(int[][] grid, int n) {
+    for (int r = 0; r < grid.length; r++) {
+      for (int c = 0; c < grid[r].length; c++) {
+        if (grid[r][c] == n) return new Coord(r, c);
+      }
+    }
+    throw new Error("2026 not found!");
+  }
+
+
 
   private Set<Integer> unplaced(int n, Map<Integer, Set<Integer>> edges, Set<Integer> placed) {
     var x = new HashSet<>(edges.get(n));
