@@ -12,7 +12,10 @@ public class Day06_ObscuredAirfield extends Solution<List<String>, Integer> {
 
   record Coord(int row, int col) {}
 
-  private static final List<UnaryOperator<int[][]>> transformations = List.of(g -> transpose(g), g -> flip(g));
+  private static final List<UnaryOperator<int[][]>> transformations = List.of(
+    Day06_ObscuredAirfield::transpose,
+    Day06_ObscuredAirfield::flip
+  );
 
   public Day06_ObscuredAirfield() {
     super(6, Data::asLines, Data::asInteger);
