@@ -10,12 +10,12 @@ import module java.base;
 
 public class Day06_ObscuredAirfield extends Solution<List<String>, Integer> {
 
-  record Coord(int row, int col) {}
+  private record Coord(int row, int col) {}
 
-  private static final List<UnaryOperator<int[][]>> transformations = List.of(
-    Day06_ObscuredAirfield::transpose,
-    Day06_ObscuredAirfield::flip
-  );
+  private record Pair(int a, int b) {}
+
+  private static final List<UnaryOperator<int[][]>> transformations =
+      List.of(Day06_ObscuredAirfield::transpose, Day06_ObscuredAirfield::flip);
 
   public Day06_ObscuredAirfield() {
     super(6, Data::asLines, Data::asInteger);
@@ -47,19 +47,17 @@ public class Day06_ObscuredAirfield extends Solution<List<String>, Integer> {
   }
 
   private Map<Integer, Set<Integer>> loadEdges(List<String> lines) {
-    Map<Integer, Set<Integer>> edges = new HashMap<>();
-    lines.stream().forEach(line -> parseLine(line, edges));
-    return edges;
+    return lines.stream()
+        .flatMap(this::parseLine)
+        .collect(groupingBy(Pair::a, mapping(Pair::b, toCollection(HashSet::new))));
   }
 
-  private void parseLine(String line, Map<Integer, Set<Integer>> map) {
+  private Stream<Pair> parseLine(String line) {
     String[] parts = line.split("-");
     int a = parseInt(parts[0]);
-    int[] bs = stream(parts[1].split(",")).mapToInt(Integer::parseInt).toArray();
-    for (int b : bs) {
-      map.computeIfAbsent(a, n -> new HashSet<>()).add(b);
-      map.computeIfAbsent(b, n -> new HashSet<>()).add(a);
-    }
+    return stream(parts[1].split(","))
+        .map(b -> new Pair(a, parseInt(b)))
+        .flatMap(p -> Stream.of(p, new Pair(p.b(), p.a())));
   }
 
   private int[][] layout(List<String> lines) {
@@ -83,24 +81,19 @@ public class Day06_ObscuredAirfield extends Solution<List<String>, Integer> {
 
     place(corner, 0, 0, grid, placed);
     place(neighbors.get(0), 0, 1, grid, placed);
-    place(neighbors.get(1), 1, 0, grid, placed);
 
     for (int r = 0; r < size - 1; r++) {
       for (int c = 0; c < size; c++) {
-        if (c == 0) {
-          if (r > 0) { // we r = 0 by hand
-            place(one(unplaced(grid[r][c], edges, placed)), r + 1, c, grid, placed);
-          }
-        } else {
-          int a = grid[r][c];
-          int b = grid[r + 1][c - 1];
-          int next = common(a, b, edges, placed);
-          place(next, r + 1, c, grid, placed);
-          if (c < size - 1) {
-            var u = unplaced(a, edges, placed);
-            if (u.size() > 0) {
-              place(one(u), r, c + 1, grid, placed);
-            }
+        int next = c == 0
+          ? one(unplaced(grid[r][c], edges, placed))
+          : common(grid[r][c], grid[r + 1][c - 1], edges, placed);
+
+        place(next, r + 1, c, grid, placed);
+
+        if (c < size - 1) {
+          var u = unplaced(grid[r][c], edges, placed);
+          if (u.size() > 0) {
+            place(one(u), r, c + 1, grid, placed);
           }
         }
       }
