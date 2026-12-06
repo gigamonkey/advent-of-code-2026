@@ -1,6 +1,5 @@
 package net.berkeley.peterseibel;
 
-import static java.lang.Long.parseLong;
 import static java.lang.Integer.parseInt;
 import static java.lang.Math.*;
 import static java.util.Arrays.stream;
@@ -21,63 +20,32 @@ public class Day06_ObscuredAirfield extends Solution<List<String>, Integer> {
   }
 
   private int[][] layout(List<String> lines) {
-    // Four corners have only two connections
-    // Edges have only three connections
-    // Interior lights have four connections
-    // Edges have to lie between two corners
-    // Each corner is connected via a chain of edges to two other corners.
-    // Can assign an arbitrary corner to the top-left
-    // And an arbitrary corner it's connected to to the top right
-    // And then the other two are determined, and all the edges.
-    // Middle light is equidistant from all four edges via the shortest path.
-
-    // Place top-left corner
-    // Place edges from top-left
-
-    Map<Integer, Set<Integer>> edges = new HashMap<>();
-
-    for (String line : lines) {
-      parseLine(line, edges);
-    }
-    //IO.println(edges);
-
-    // IO.println(edges.keySet().size());
-    // IO.println(edges.keySet().stream().mapToInt(n -> n).min().getAsInt());
-    // IO.println(edges.keySet().stream().mapToInt(n -> n).max().getAsInt());
+    Map<Integer, Set<Integer>> edges = loadEdges(lines);
 
     Set<Integer> nums = edges.keySet();
 
     int size = (int) Math.sqrt(nums.size());
 
     if (size * size != nums.size()) {
-      throw new Error("wat! %d != %d".formatted(size * size , nums.size()));
+      throw new Error("wat! %d != %d".formatted(size * size, nums.size()));
     }
 
     int[][] grid = new int[size][size];
+    Set<Integer> placed = new HashSet<>();
 
+    // Pick any element with just two neighbors to be our first corner.
     int corner = nums.stream().filter(n -> edges.get(n).size() == 2).findFirst().get();
 
-    // Put corner element in 0,0
-    // Two edges can be at 0,1 and 1,0
-    // Then the common element between those two must be at 1,1
-    // Then last num connected to 0,1 goes in 0,2
-    // And common element between 0,2 and 1,1 goes in 1,2
-
     var neighbors = edges.get(corner).stream().toList();
-
-    Set<Integer> placed = new HashSet<>();
 
     place(corner, 0, 0, grid, placed);
     place(neighbors.get(0), 0, 1, grid, placed);
     place(neighbors.get(1), 1, 0, grid, placed);
 
-    showGrid(grid);
-
     for (int r = 0; r < size - 1; r++) {
       for (int c = 0; c < size; c++) {
-        //IO.println("r: %d; c: %d".formatted(r, c));
         if (c == 0) {
-          if (r > 0) { // we did that one by hand
+          if (r > 0) { // we r = 0 by hand
             place(one(unplaced(grid[r][c], edges, placed)), r + 1, c, grid, placed);
           }
         } else {
@@ -91,40 +59,41 @@ public class Day06_ObscuredAirfield extends Solution<List<String>, Integer> {
               place(one(u), r, c + 1, grid, placed);
             }
           }
-          showGrid(grid);
         }
       }
     }
-
-    // Set<Integer> all = new HashSet<>(edges.keySet());
-    // all.removeAll(placed);
-    // place(one(all), size - 1, size - 1, grid, placed);
-
-    showGrid(grid);
-
     return grid;
   }
 
-  public Integer part2(List<String> lines) {
-    // The light with ID 1 goes at coordinates 47,30.
-    // The light with ID 2 goes at coordinates 29,59.
-    // The light with ID 3 goes at coordinates 56,35.
+  private Map<Integer, Set<Integer>> loadEdges(List<String> lines) {
+    Map<Integer, Set<Integer>> edges = new HashMap<>();
+    lines.stream().forEach(line -> parseLine(line, edges));
+    return edges;
+  }
 
-    // place lights as in part1
+  public Integer part2(List<String> lines) {
     int[][] grid = layout(lines);
 
     if (grid.length == 3) return 0;
 
-    // zero
-    IO.println(solution(grid).or(
-      () -> solution(transpose(grid)).or(
-        () -> solution(flipRows(grid)).or(
-          () -> solution(transpose(flipRows(grid))).or(
-            () -> solution(flipRows(transpose(grid))).or(
-              () -> solution(flipColumns(grid)).or(
-                () -> solution(flipColumns(flipRows(grid))).or(
-                  () -> solution(flipRows(transpose(flipRows(grid)))))))))))
-               .get());
+    // Hack to deal with change in type from part 1 to part 2
+    IO.println(
+      solution(grid)
+      .or(() ->
+          solution(transpose(grid))
+          .or(() ->
+              solution(flipRows(grid))
+              .or(() ->
+                  solution(transpose(flipRows(grid)))
+                  .or(() ->
+                      solution(flipRows(transpose(grid)))
+                      .or(() ->
+                          solution(flipColumns(grid))
+                          .or(() ->
+                              solution(flipColumns(flipRows(grid)))
+                              .or(() ->
+                                  solution(flipRows(transpose(flipRows(grid)))))))))))
+      .get());
     return 0;
   }
 
@@ -158,42 +127,29 @@ public class Day06_ObscuredAirfield extends Solution<List<String>, Integer> {
     return flipped;
   }
 
+  record Coord(int row, int col) {}
+
   private Optional<Coord> solution(int[][] grid) {
     if (oriented(grid)) {
+      // I don't actually understand the example in the problem. But examining
+      // where one, two, and three actually are in my grid they are a fixed
+      // offset from the specific coordinates given so I guess we're supposed to
+      // find the right orientation and then translate.
       var one = locateN(grid, 1);
       var rowOffset = 47 - one.row();
       var colOffset = 30 - one.col();
-      var twentyTwentySix = locateN(grid, 2026);
-      return Optional.of(new Coord(twentyTwentySix.row() + rowOffset, twentyTwentySix.col() + colOffset));
+      var target = locateN(grid, 2026);
+      return Optional.of(new Coord(target.row() + rowOffset, target.col() + colOffset));
     } else {
       return Optional.empty();
     }
   }
 
-  record Coord(int row, int col) {}
-
   private boolean oriented(int[][] grid) {
-    //IO.println("grid size: %d by %d".formatted(grid.length, grid[0].length));
-    //return grid[47][30] == 1 && grid[29][59] == 2 && grid[56][35] == 3;
-
     var one = locateN(grid, 1);
     var two = locateN(grid, 2);
     var three = locateN(grid, 3);
-
-    return (
-      two.row() < one.row() && one.row() < three.row() &&
-      one.col() < three.col() && three.col() < two.col()
-    );
-
-  }
-
-  private String locate2026(int[][] grid) {
-    for (int r = 0; r < grid.length; r++) {
-      for (int c = 0; c < grid[r].length; c++) {
-        if (grid[r][c] == 2026) return "%d,%d".formatted(r, c);
-      }
-    }
-    throw new Error("2026 not found!");
+    return (two.row() < one.row() && one.row() < three.row() && one.col() < three.col() && three.col() < two.col());
   }
 
   private Coord locateN(int[][] grid, int n) {
@@ -202,23 +158,16 @@ public class Day06_ObscuredAirfield extends Solution<List<String>, Integer> {
         if (grid[r][c] == n) return new Coord(r, c);
       }
     }
-    throw new Error("2026 not found!");
+    throw new Error("%d not found!".formatted(n));
   }
-
-
 
   private Set<Integer> unplaced(int n, Map<Integer, Set<Integer>> edges, Set<Integer> placed) {
     var x = new HashSet<>(edges.get(n));
-    //IO.println("placed %s".formatted(placed));
-    //IO.println("Unplaced before for %d -> %s".formatted(n, x));
     x.removeAll(placed);
-    //IO.println("Unplaced for %d -> %s".formatted(n, x));
     return x;
   }
 
-
   private void place(int n, int r, int c, int[][] grid, Set<Integer> placed) {
-    //IO.println("Placing %d at %d, %d".formatted(n, r, c));
     grid[r][c] = n;
     placed.add(n);
   }
@@ -228,9 +177,7 @@ public class Day06_ObscuredAirfield extends Solution<List<String>, Integer> {
     return nums.stream().findFirst().get();
   }
 
-
   private int common(int a, int b, Map<Integer, Set<Integer>> map, Set<Integer> placed) {
-    //IO.println("Getting common %d %d".formatted(a, b));
     var c = new HashSet<>(map.get(a));
     c.retainAll(map.get(b));
     c.removeAll(placed);
