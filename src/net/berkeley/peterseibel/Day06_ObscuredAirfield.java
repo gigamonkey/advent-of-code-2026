@@ -12,7 +12,7 @@ public class Day06_ObscuredAirfield extends Solution<List<String>, Integer> {
 
   record Coord(int row, int col) {}
 
-  private static final List<UnaryOperator<int[][]>> transformations = List.of(g -> transpose(g), g -> flipRows(g));
+  private static final List<UnaryOperator<int[][]>> transformations = List.of(g -> transpose(g), g -> flip(g));
 
   public Day06_ObscuredAirfield() {
     super(6, Data::asLines, Data::asInteger);
@@ -32,7 +32,7 @@ public class Day06_ObscuredAirfield extends Solution<List<String>, Integer> {
     for (int i = 0; i < 8; i++) {
       var p = maybePlaceLights(grid);
       if (p.isPresent()) {
-        // Hack to deal with change in type from part 1 to part 2
+        // Hack to deal with change in result type from part 1 to part 2
         IO.println(p.get());
         break;
       } else {
@@ -47,6 +47,16 @@ public class Day06_ObscuredAirfield extends Solution<List<String>, Integer> {
     Map<Integer, Set<Integer>> edges = new HashMap<>();
     lines.stream().forEach(line -> parseLine(line, edges));
     return edges;
+  }
+
+  private void parseLine(String line, Map<Integer, Set<Integer>> map) {
+    String[] parts = line.split("-");
+    int a = parseInt(parts[0]);
+    int[] bs = stream(parts[1].split(",")).mapToInt(Integer::parseInt).toArray();
+    for (int b : bs) {
+      map.computeIfAbsent(a, n -> new HashSet<>()).add(b);
+      map.computeIfAbsent(b, n -> new HashSet<>()).add(a);
+    }
   }
 
   private int[][] layout(List<String> lines) {
@@ -129,7 +139,7 @@ public class Day06_ObscuredAirfield extends Solution<List<String>, Integer> {
     return transposed;
   }
 
-  private static int[][] flipRows(int[][] grid) {
+  private static int[][] flip(int[][] grid) {
     int[][] flipped = new int[grid.length][grid[0].length];
     for (int r = 0; r < grid.length; r++) {
       for (int c = 0; c < grid[0].length; c++) {
@@ -167,42 +177,5 @@ public class Day06_ObscuredAirfield extends Solution<List<String>, Integer> {
       }
     }
     throw new Error("%d not found!".formatted(n));
-  }
-
-  private void parseLine(String line, Map<Integer, Set<Integer>> map) {
-    String[] parts = line.split("-");
-    int a = parseInt(parts[0]);
-    int[] bs = stream(parts[1].split(",")).mapToInt(Integer::parseInt).toArray();
-    for (int b : bs) {
-      map.computeIfAbsent(a, n -> new HashSet<>()).add(b);
-      map.computeIfAbsent(b, n -> new HashSet<>()).add(a);
-    }
-  }
-
-  public void main() {
-    int[][] grid = new int[3][3];
-    for (int r = 0; r < grid.length; r++) {
-      for (int c = 0; c < grid.length; c++) {
-        grid[r][c] = r * grid.length + c;
-      }
-    }
-
-    for (int i = 0; i < 8; i++) {
-      showGrid(grid);
-      grid = transformations.get(i % 2).apply(grid);
-    }
-  }
-
-
-  private void showGrid(int[][] grid) {
-    if (true) {
-      for (int[] row : grid) {
-        for (int n : row) {
-          IO.print("%d ".formatted(n));
-        }
-        IO.println();
-      }
-      IO.println();
-    }
   }
 }
