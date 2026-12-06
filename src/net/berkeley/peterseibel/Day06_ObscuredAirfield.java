@@ -76,24 +76,26 @@ public class Day06_ObscuredAirfield extends Solution<List<String>, Integer> {
 
     if (grid.length == 3) return 0;
 
-    // Hack to deal with change in type from part 1 to part 2
-    IO.println(
-      solution(grid)
-      .or(() ->
-          solution(transpose(grid))
-          .or(() ->
-              solution(flipRows(grid))
-              .or(() ->
-                  solution(transpose(flipRows(grid)))
-                  .or(() ->
-                      solution(flipRows(transpose(grid)))
-                      .or(() ->
-                          solution(flipColumns(grid))
-                          .or(() ->
-                              solution(flipColumns(flipRows(grid)))
-                              .or(() ->
-                                  solution(flipRows(transpose(flipRows(grid)))))))))))
-      .get());
+    List<UnaryOperator<int[][]>> transformations = List.of(
+      g -> g,
+      g -> transpose(g),
+      g -> flipRows(g),
+      g -> transpose(flipRows(g)),
+      g -> flipRows(transpose(g)),
+      g -> flipColumns(g),
+      g -> flipColumns(flipRows(g)),
+      g -> flipRows(transpose(flipRows(g)))
+    );
+
+    for (var t : transformations) {
+      var s = solution(t.apply(grid));
+      if (s.isPresent()) {
+        // Hack to deal with change in type from part 1 to part 2
+        IO.println(s.get());
+        break;
+      }
+    }
+
     return 0;
   }
 
