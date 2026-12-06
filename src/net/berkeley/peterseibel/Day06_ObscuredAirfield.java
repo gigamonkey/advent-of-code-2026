@@ -12,16 +12,7 @@ public class Day06_ObscuredAirfield extends Solution<List<String>, Integer> {
 
   record Coord(int row, int col) {}
 
-  private static final List<UnaryOperator<int[][]>> transformations =
-      List.of(
-          g -> g,
-          g -> transpose(g),
-          g -> flipRows(g),
-          g -> transpose(flipRows(g)),
-          g -> flipRows(transpose(g)),
-          g -> flipColumns(g),
-          g -> flipColumns(flipRows(g)),
-          g -> flipRows(transpose(flipRows(g))));
+  private static final List<UnaryOperator<int[][]>> transformations = List.of(g -> transpose(g), g -> flipRows(g));
 
   public Day06_ObscuredAirfield() {
     super(6, Data::asLines, Data::asInteger);
@@ -38,14 +29,17 @@ public class Day06_ObscuredAirfield extends Solution<List<String>, Integer> {
     // Skip test data
     if (grid.length == 3) return 0;
 
-    for (var t : transformations) {
-      var p = maybePlaceLights(t.apply(grid));
+    for (int i = 0; i < 8; i++) {
+      var p = maybePlaceLights(grid);
       if (p.isPresent()) {
         // Hack to deal with change in type from part 1 to part 2
         IO.println(p.get());
         break;
+      } else {
+        grid = transformations.get(i % 2).apply(grid);
       }
     }
+
     return 0;
   }
 
@@ -145,16 +139,6 @@ public class Day06_ObscuredAirfield extends Solution<List<String>, Integer> {
     return flipped;
   }
 
-  private static int[][] flipColumns(int[][] grid) {
-    int[][] flipped = new int[grid.length][grid[0].length];
-    for (int r = 0; r < grid.length; r++) {
-      for (int c = 0; c < grid[0].length; c++) {
-        flipped[r][grid[r].length - 1 - c] = grid[r][c];
-      }
-    }
-    return flipped;
-  }
-
   private Optional<Coord> maybePlaceLights(int[][] grid) {
     // Grid needs to be oriented correctly and then offset by a fixed amount in
     // each dimension
@@ -195,8 +179,23 @@ public class Day06_ObscuredAirfield extends Solution<List<String>, Integer> {
     }
   }
 
+  public void main() {
+    int[][] grid = new int[3][3];
+    for (int r = 0; r < grid.length; r++) {
+      for (int c = 0; c < grid.length; c++) {
+        grid[r][c] = r * grid.length + c;
+      }
+    }
+
+    for (int i = 0; i < 8; i++) {
+      showGrid(grid);
+      grid = transformations.get(i % 2).apply(grid);
+    }
+  }
+
+
   private void showGrid(int[][] grid) {
-    if (false) {
+    if (true) {
       for (int[] row : grid) {
         for (int n : row) {
           IO.print("%d ".formatted(n));
