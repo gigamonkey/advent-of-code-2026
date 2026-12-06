@@ -10,6 +10,19 @@ import module java.base;
 
 public class Day06_ObscuredAirfield extends Solution<List<String>, Integer> {
 
+  record Coord(int row, int col) {}
+
+  private static final List<UnaryOperator<int[][]>> transformations =
+      List.of(
+          g -> g,
+          g -> transpose(g),
+          g -> flipRows(g),
+          g -> transpose(flipRows(g)),
+          g -> flipRows(transpose(g)),
+          g -> flipColumns(g),
+          g -> flipColumns(flipRows(g)),
+          g -> flipRows(transpose(flipRows(g))));
+
   public Day06_ObscuredAirfield() {
     super(6, Data::asLines, Data::asInteger);
   }
@@ -17,6 +30,29 @@ public class Day06_ObscuredAirfield extends Solution<List<String>, Integer> {
   public Integer part1(List<String> lines) {
     int[][] grid = layout(lines);
     return grid[grid.length / 2][grid.length / 2];
+  }
+
+  public Integer part2(List<String> lines) {
+    int[][] grid = layout(lines);
+
+    // Skip test data
+    if (grid.length == 3) return 0;
+
+    for (var t : transformations) {
+      var p = maybePlaceLights(t.apply(grid));
+      if (p.isPresent()) {
+        // Hack to deal with change in type from part 1 to part 2
+        IO.println(p.get());
+        break;
+      }
+    }
+    return 0;
+  }
+
+  private Map<Integer, Set<Integer>> loadEdges(List<String> lines) {
+    Map<Integer, Set<Integer>> edges = new HashMap<>();
+    lines.stream().forEach(line -> parseLine(line, edges));
+    return edges;
   }
 
   private int[][] layout(List<String> lines) {
@@ -65,41 +101,31 @@ public class Day06_ObscuredAirfield extends Solution<List<String>, Integer> {
     return grid;
   }
 
-  private Map<Integer, Set<Integer>> loadEdges(List<String> lines) {
-    Map<Integer, Set<Integer>> edges = new HashMap<>();
-    lines.stream().forEach(line -> parseLine(line, edges));
-    return edges;
+  private void place(int n, int r, int c, int[][] grid, Set<Integer> placed) {
+    grid[r][c] = n;
+    placed.add(n);
   }
 
-  public Integer part2(List<String> lines) {
-    int[][] grid = layout(lines);
-
-    if (grid.length == 3) return 0;
-
-    List<UnaryOperator<int[][]>> transformations = List.of(
-      g -> g,
-      g -> transpose(g),
-      g -> flipRows(g),
-      g -> transpose(flipRows(g)),
-      g -> flipRows(transpose(g)),
-      g -> flipColumns(g),
-      g -> flipColumns(flipRows(g)),
-      g -> flipRows(transpose(flipRows(g)))
-    );
-
-    for (var t : transformations) {
-      var s = solution(t.apply(grid));
-      if (s.isPresent()) {
-        // Hack to deal with change in type from part 1 to part 2
-        IO.println(s.get());
-        break;
-      }
-    }
-
-    return 0;
+  private Set<Integer> unplaced(int n, Map<Integer, Set<Integer>> edges, Set<Integer> placed) {
+    var x = new HashSet<>(edges.get(n));
+    x.removeAll(placed);
+    return x;
   }
 
-  private int[][] transpose(int[][] grid) {
+  private int one(Set<Integer> nums) {
+    if (nums.size() != 1) throw new Error("Should be just one element got %s".formatted(nums));
+    return nums.stream().findFirst().get();
+  }
+
+  private int common(int a, int b, Map<Integer, Set<Integer>> map, Set<Integer> placed) {
+    var c = new HashSet<>(map.get(a));
+    c.retainAll(map.get(b));
+    c.removeAll(placed);
+    if (c.size() != 1) throw new Error("wat! expected size 1 got size %d for %d and %d".formatted(c.size(), a, b));
+    return c.stream().findFirst().get();
+  }
+
+  private static int[][] transpose(int[][] grid) {
     int[][] transposed = new int[grid.length][grid[0].length];
     for (int r = 0; r < grid.length; r++) {
       for (int c = 0; c < grid[0].length; c++) {
@@ -109,7 +135,7 @@ public class Day06_ObscuredAirfield extends Solution<List<String>, Integer> {
     return transposed;
   }
 
-  private int[][] flipRows(int[][] grid) {
+  private static int[][] flipRows(int[][] grid) {
     int[][] flipped = new int[grid.length][grid[0].length];
     for (int r = 0; r < grid.length; r++) {
       for (int c = 0; c < grid[0].length; c++) {
@@ -119,7 +145,7 @@ public class Day06_ObscuredAirfield extends Solution<List<String>, Integer> {
     return flipped;
   }
 
-  private int[][] flipColumns(int[][] grid) {
+  private static int[][] flipColumns(int[][] grid) {
     int[][] flipped = new int[grid.length][grid[0].length];
     for (int r = 0; r < grid.length; r++) {
       for (int c = 0; c < grid[0].length; c++) {
@@ -129,14 +155,10 @@ public class Day06_ObscuredAirfield extends Solution<List<String>, Integer> {
     return flipped;
   }
 
-  record Coord(int row, int col) {}
-
-  private Optional<Coord> solution(int[][] grid) {
+  private Optional<Coord> maybePlaceLights(int[][] grid) {
+    // Grid needs to be oriented correctly and then offset by a fixed amount in
+    // each dimension
     if (oriented(grid)) {
-      // I don't actually understand the example in the problem. But examining
-      // where one, two, and three actually are in my grid they are a fixed
-      // offset from the specific coordinates given so I guess we're supposed to
-      // find the right orientation and then translate.
       var one = locateN(grid, 1);
       var rowOffset = 47 - one.row();
       var colOffset = 30 - one.col();
@@ -161,30 +183,6 @@ public class Day06_ObscuredAirfield extends Solution<List<String>, Integer> {
       }
     }
     throw new Error("%d not found!".formatted(n));
-  }
-
-  private Set<Integer> unplaced(int n, Map<Integer, Set<Integer>> edges, Set<Integer> placed) {
-    var x = new HashSet<>(edges.get(n));
-    x.removeAll(placed);
-    return x;
-  }
-
-  private void place(int n, int r, int c, int[][] grid, Set<Integer> placed) {
-    grid[r][c] = n;
-    placed.add(n);
-  }
-
-  private int one(Set<Integer> nums) {
-    if (nums.size() != 1) throw new Error("Should be just one element got %s".formatted(nums));
-    return nums.stream().findFirst().get();
-  }
-
-  private int common(int a, int b, Map<Integer, Set<Integer>> map, Set<Integer> placed) {
-    var c = new HashSet<>(map.get(a));
-    c.retainAll(map.get(b));
-    c.removeAll(placed);
-    if (c.size() != 1) throw new Error("wat! expected size 1 got size %d for %d and %d".formatted(c.size(), a, b));
-    return c.stream().findFirst().get();
   }
 
   private void parseLine(String line, Map<Integer, Set<Integer>> map) {
