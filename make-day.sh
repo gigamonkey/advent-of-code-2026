@@ -17,6 +17,7 @@ fi
 mkdir -p "$inputs"
 mkdir -p src/net/berkeley/peterseibel
 touch "$inputs/test.data"
+touch "$inputs/puzzle.data"
 touch "$inputs/test.part1.expected"
 
 cat > "$file" <<EOF;
@@ -51,4 +52,5 @@ EOF
 # Echo files so I can jump to them from terminal buffer
 echo "$inputs/test.data"
 echo "$inputs/test.part1.expected"
+echo "$inputs/puzzle.data"
 echo "$file"
