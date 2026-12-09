@@ -26,22 +26,23 @@ public class Day08_WordPass extends Solution<List<String>, String> {
   }
 
   private String extract(List<String> lines, long extra) {
-    Spec spec = parseInput(lines);
-    long start = spec.start() + extra;
-    String seed = spec.seed();
-    return range(0, spec.length()).mapToObj(i -> findLetter(seed, start + i)).collect(joining());
+    return switch (parseInput(lines)) {
+      case Spec(var seed, var start, var length) ->
+          range(0, length).mapToObj(i -> findLetter(seed, start + extra + i)).collect(joining());
+    };
   }
 
-  // Find the letter at the 1-based index into the sequence of generated text.
+  // Find the letter at the 1-based index of the sequence of generated text.
+  // (Without actually generating the text.) Unless the idx is in the seed, the
+  // letter at idx was copied from some earlier position in the generated text.
+  // We start by finding the n that identifies the n-character chunk that
+  // started at position n that contains the position this position would be
+  // copied from. Then we determine exactly where within that chunk it would
+  // have been copied from, taking into account the reversing.
   private String findLetter(String seed, long idx) {
     if (idx <= seed.length()) {
       return letter(seed, (int) (idx - 1));
     } else {
-      // The letter at idx was copied from some earlier position in the
-      // generated text. To start with, it was from the n-character chunk that
-      // started at position n for some n. Then within that chunk we can
-      // determine where taking account of the reversing.
-
       // Index into text generated after the seed, which is made up of chunks of
       // increasing size. The length of the generated text up to the nth chunk
       // is the nth triangular number.
@@ -62,7 +63,7 @@ public class Day08_WordPass extends Solution<List<String>, String> {
     return (c * (c + 1)) / 2;
   }
 
-  // Find the chunk that a given index in the generated sequence came from.
+  // Find the chunk that a given index in the generated text came from.
   private int chunk(long i) {
     if (i <= 0) return 0;
 
