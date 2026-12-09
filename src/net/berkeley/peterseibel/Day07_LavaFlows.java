@@ -380,7 +380,7 @@ public class Day07_LavaFlows extends Solution<List<String>, String> {
 
     }
 
-    //IO.println(env);
+    // IO.println(env);
 
     IO.println(allEquations.stream().filter(e -> e.name().equals("X")).toList());
     IO.println(allEquations.stream().filter(e -> e.name().equals("DPKR")).toList());

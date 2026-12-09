@@ -84,9 +84,8 @@ public class Day06_ObscuredAirfield extends Solution<List<String>, Integer> {
 
     for (int r = 0; r < size - 1; r++) {
       for (int c = 0; c < size; c++) {
-        int next = c == 0
-          ? one(unplaced(grid[r][c], edges, placed))
-          : common(grid[r][c], grid[r + 1][c - 1], edges, placed);
+        int next =
+            c == 0 ? one(unplaced(grid[r][c], edges, placed)) : common(grid[r][c], grid[r + 1][c - 1], edges, placed);
 
         place(next, r + 1, c, grid, placed);
 
