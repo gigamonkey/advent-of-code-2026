@@ -59,7 +59,7 @@ public class Day07_LavaFlows extends Solution<List<String>, String> {
 
     public void trace(Map<String, Statement> env, int level);
 
-    public Stream<Equation> expressions();
+    public Stream<Equation> equations();
   }
 
   private record At(String name, Coord coord) implements Statement {
@@ -71,7 +71,7 @@ public class Day07_LavaFlows extends Solution<List<String>, String> {
       IO.println(" ".repeat(2 * level) + this);
     }
 
-    public Stream<Equation> expressions() {
+    public Stream<Equation> equations() {
       return Stream.of(new Equation(name, new Literal(coord)));
     }
   }
@@ -95,7 +95,7 @@ public class Day07_LavaFlows extends Solution<List<String>, String> {
       return new From(ref, new Coord(-delta.row(), -delta.col()), name);
     }
 
-    public Stream<Equation> expressions() {
+    public Stream<Equation> equations() {
       return Stream.of(
           new Equation(name, new Add(new Variable(ref), new Literal(delta))),
           new Equation(ref, new Subtract(new Variable(name), new Literal(delta))));
@@ -121,7 +121,7 @@ public class Day07_LavaFlows extends Solution<List<String>, String> {
       }
     }
 
-    public Stream<Equation> expressions() {
+    public Stream<Equation> equations() {
       return Stream.of(
           new Equation(name, new Half(new Add(new Variable(a), new Variable(b)))),
           new Equation(a, new Subtract(new Twice(new Variable(name)), new Variable(b))),
@@ -343,11 +343,35 @@ public class Day07_LavaFlows extends Solution<List<String>, String> {
     return nice(solved.get("X"));
   }
 
+  // 1. Translate statements to equations.
+
+  // 2. Repeatedly solve equations, putting the variables into env. May take
+  // multiple passes because a variable defined late in one pass, may then
+  // unlock equations that couldn't be solved earlier. Keep only unsolved
+  // equations.
+
+  // 3. Rewrite unsolved equations by replacing any variable references to
+  // solved variables. This won't solve anything new but it may make some right
+  // hand sides the same.
+
+  // 4. Remove aliases by grouping equations by the right hand side, i.e.
+  // variables that have the same definition and make a table of aliases. Then
+  // for each group, pick on variable (maybe first in a sorted list) and make a
+  // table with the other variables as keys and the canonical name as the value.
+  // Then rewrite equations replacing any aliased variables with the canonical
+  // name. Also add to the rewritten equations
+
+  // Also find any variables that are
+  // literally the same (equations like: a = b). For each set of equivalent
+  // variables
+
+
+
   public String part2(List<String> lines) {
     if (lines.size() < 10) return "nothing";
 
     List<Equation> allEquations =
-        lines.stream().map(StatementSpec::compile).flatMap(s -> s.expressions()).collect(toList());
+        lines.stream().map(StatementSpec::compile).flatMap(s -> s.equations()).collect(toList());
 
     Map<String, Coord> env = new HashMap<>();
 
@@ -371,7 +395,10 @@ public class Day07_LavaFlows extends Solution<List<String>, String> {
       }
       allEquations = unsolved;
 
-      // Rewrite equations to replace solved variables with their values. (There
+      // Rewrite equations to replace solved variables with their values. They
+      // won't be solved yet because
+
+
       // may be equations that use solved variables that are not themselves
       // solved. (e.g. a = 2b - c where c is known or something)
 
