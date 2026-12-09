@@ -89,4 +89,13 @@ class Data {
   public static String letter(String s, int i) {
     return s.substring(i, i + 1);
   }
+
+  public static void dumpGrid(String[][] grid) {
+    for (String[] row : grid) {
+      for (String s : row) {
+        IO.print(s);
+      }
+      IO.println();
+    }
+  }
 }

@@ -365,8 +365,6 @@ public class Day07_LavaFlows extends Solution<List<String>, String> {
   // literally the same (equations like: a = b). For each set of equivalent
   // variables
 
-
-
   public String part2(List<String> lines) {
     if (lines.size() < 10) return "nothing";
 
@@ -397,7 +395,6 @@ public class Day07_LavaFlows extends Solution<List<String>, String> {
 
       // Rewrite equations to replace solved variables with their values. They
       // won't be solved yet because
-
 
       // may be equations that use solved variables that are not themselves
       // solved. (e.g. a = 2b - c where c is known or something)
