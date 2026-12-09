@@ -33,8 +33,8 @@ public class Day09_PeacefulParlor extends Solution<String[][], Long> {
 
   private enum Direction {
     NORTH(-1, 0),
-    SOUTH(1, 0),
     EAST(0, 1),
+    SOUTH(1, 0),
     WEST(0, -1);
 
     private int row;
@@ -46,12 +46,7 @@ public class Day09_PeacefulParlor extends Solution<String[][], Long> {
     }
 
     public Direction opposite() {
-      return switch (this) {
-        case NORTH -> SOUTH;
-        case SOUTH -> NORTH;
-        case EAST -> WEST;
-        case WEST -> EAST;
-      };
+      return values()[(ordinal() + 2) % 4];
     }
 
     public int row() {
@@ -78,14 +73,10 @@ public class Day09_PeacefulParlor extends Solution<String[][], Long> {
           ".", stream(Direction.values()).collect(toSet()),
           "#", Set.of());
 
-  private static final Map<Set<Direction>, String> toPrint =
-      Map.of(
-          Set.of(Direction.EAST, Direction.SOUTH), "F",
-          Set.of(Direction.EAST, Direction.NORTH), "L",
-          Set.of(Direction.WEST, Direction.SOUTH), "7",
-          Set.of(Direction.WEST, Direction.NORTH), "J",
-          Set.of(Direction.EAST, Direction.WEST), "-",
-          Set.of(Direction.NORTH, Direction.SOUTH), "|");
+  private static final Set<String> traces =
+      connectsTo.keySet().stream().filter(p -> !(p.equals(".") || p.equals("#"))).collect(toSet());
+
+  private static final Map<Set<Direction>, String> toPrint = traces.stream().collect(toMap(connectsTo::get, p -> p));
 
   private void repair(String[][] grid) {
     // Data.dumpGrid(grid);
@@ -126,6 +117,21 @@ public class Day09_PeacefulParlor extends Solution<String[][], Long> {
   }
 
   private void repair2(String[][] grid) {
+    // Any unrepared cells have more than three possible connections. (Probably
+    // next to one non-dot cell with two dots so it could take one of two
+    // pieces.)
+    //
+    // Final board needs to have a single loop that is the length of all the
+    // unobstructed cells.
+    //
+    // One, strategy, search with constraint propagation: place one of the
+    // possible pieces, and propogate whatever effects that has. After each
+    // piece check for a loop shorter than required. If there is one, that is a
+    // fail; backtrack and try another piece.
+
+    // Alt: place a piece. That may dictate another piece according to the
+    // two-mandatory connection rule. Place that piece, which must connect two
+    // traces and check that for a short loop.
   }
 
   private boolean canConnect(String[][] grid, int r, int c, Direction d) {
