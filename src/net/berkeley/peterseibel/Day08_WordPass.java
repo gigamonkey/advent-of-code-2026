@@ -32,13 +32,14 @@ public class Day08_WordPass extends Solution<List<String>, String> {
     };
   }
 
-  // Find the letter at the 1-based index of the sequence of generated text.
-  // (Without actually generating the text.) Unless the idx is in the seed, the
+  // Find the letter at the 1-based index of the sequence of generated text
+  // without actually generating the text. Unless the idx is in the seed, the
   // letter at idx was copied from some earlier position in the generated text.
   // We start by finding the n that identifies the n-character chunk that
-  // started at position n that contains the position this position would be
-  // copied from. Then we determine exactly where within that chunk it would
-  // have been copied from, taking into account the reversing.
+  // started at index n that contains the earlier position that this letter
+  // would be copied from. Then we determine exactly where within that chunk it
+  // would have been copied from, taking into account the reversing. Then
+  // recurse back to earlier indices until we get to the position in the seed.
   private String findLetter(String seed, long idx) {
     if (idx <= seed.length()) {
       return letter(seed, (int) (idx - 1));
