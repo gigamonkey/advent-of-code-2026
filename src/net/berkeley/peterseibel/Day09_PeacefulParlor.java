@@ -4,6 +4,7 @@ import static java.lang.Math.*;
 import static java.util.Arrays.stream;
 import static java.util.stream.Collectors.*;
 import static java.util.stream.Gatherers.*;
+import static net.berkeley.peterseibel.Day09_PeacefulParlor.Direction.*;
 
 import module java.base;
 
@@ -15,6 +16,62 @@ import module java.base;
 */
 
 public class Day09_PeacefulParlor extends Solution<String[][], Long> {
+
+  enum Direction {
+    NORTH(-1, 0),
+    EAST(0, 1),
+    SOUTH(1, 0),
+    WEST(0, -1);
+
+    private int row;
+    private int column;
+
+    private Direction(int row, int column) {
+      this.row = row;
+      this.column = column;
+    }
+
+    public int row() {
+      return row;
+    }
+
+    public int column() {
+      return column;
+    }
+
+    public Direction opposite() {
+      return values()[(ordinal() + 2) % 4];
+    }
+
+    public String from(String[][] grid, int r, int c) {
+      return grid[r + row][c + column];
+    }
+
+    private boolean inBounds(String[][] grid, int r, int c) {
+      return 0 <= r + row && r + row < grid.length && 0 <= c + column && c + column < grid[r].length;
+    }
+
+    public boolean canConnect(String[][] grid, int r, int c) {
+      return inBounds(grid, r, c) && connectsTo.get(from(grid, r, c)).contains(opposite());
+    }
+
+  }
+
+  private static final Map<String, Set<Direction>> connectsTo =
+      Map.of(
+          "F", Set.of(EAST, SOUTH),
+          "L", Set.of(EAST, NORTH),
+          "7", Set.of(WEST, SOUTH),
+          "J", Set.of(WEST, NORTH),
+          "-", Set.of(EAST, WEST),
+          "|", Set.of(NORTH, SOUTH),
+          ".", stream(Direction.values()).collect(toSet()),
+          "#", Set.of());
+
+  private static final Set<String> traces =
+      connectsTo.keySet().stream().filter(p -> !(p.equals(".") || p.equals("#"))).collect(toSet());
+
+  private static final Map<Set<Direction>, String> toPrint = traces.stream().collect(toMap(connectsTo::get, p -> p));
 
   public Day09_PeacefulParlor() {
     super(9, Data::asCharacterGrid, Data::asLong);
@@ -31,89 +88,47 @@ public class Day09_PeacefulParlor extends Solution<String[][], Long> {
     return timing(grid);
   }
 
-  private enum Direction {
-    NORTH(-1, 0),
-    EAST(0, 1),
-    SOUTH(1, 0),
-    WEST(0, -1);
-
-    private int row;
-    private int column;
-
-    private Direction(int row, int column) {
-      this.row = row;
-      this.column = column;
-    }
-
-    public Direction opposite() {
-      return values()[(ordinal() + 2) % 4];
-    }
-
-    public int row() {
-      return row;
-    }
-
-    public int column() {
-      return column;
-    }
-
-    public String at(String[][] grid, int r, int c) {
-      return grid[r + row][c + column];
-    }
-  }
-
-  private static final Map<String, Set<Direction>> connectsTo =
-      Map.of(
-          "F", Set.of(Direction.EAST, Direction.SOUTH),
-          "L", Set.of(Direction.EAST, Direction.NORTH),
-          "7", Set.of(Direction.WEST, Direction.SOUTH),
-          "J", Set.of(Direction.WEST, Direction.NORTH),
-          "-", Set.of(Direction.EAST, Direction.WEST),
-          "|", Set.of(Direction.NORTH, Direction.SOUTH),
-          ".", stream(Direction.values()).collect(toSet()),
-          "#", Set.of());
-
-  private static final Set<String> traces =
-      connectsTo.keySet().stream().filter(p -> !(p.equals(".") || p.equals("#"))).collect(toSet());
-
-  private static final Map<Set<Direction>, String> toPrint = traces.stream().collect(toMap(connectsTo::get, p -> p));
-
   private void repair(String[][] grid) {
-    // Data.dumpGrid(grid);
     boolean done = false;
 
     while (!done) {
-      // IO.println("Starting iteration");
       done = true;
       for (int r = 0; r < grid.length; r++) {
         for (int c = 0; c < grid[r].length; c++) {
           if (grid[r][c].equals(".")) {
-            // Collect possible connection directions.
-            int fr = r;
-            int fc = c;
-            Set<Direction> reqConnections =
-                stream(Direction.values())
-                    .filter(d -> canConnect(grid, fr, fc, d))
-                    .filter(d -> !d.at(grid, fr, fc).equals("."))
-                    .collect(toSet());
-
-            String p = toPrint.get(reqConnections);
-            if (p == null) {
-              Set<Direction> allConnections =
-                  stream(Direction.values()).filter(d -> canConnect(grid, fr, fc, d)).collect(toSet());
-              p = toPrint.get(allConnections);
-            }
-
-            if (p != null) {
-              grid[r][c] = p;
+            var p = toPlace(grid, r, c);
+            if (p.isPresent()) {
+              grid[r][c] = p.get();
               done = false;
-              // IO.println("Printed %s".formatted(p));
             }
           }
         }
       }
     }
-    // Data.dumpGrid(grid);
+  }
+
+  private Optional<String> toPlace(String[][] grid, int r, int c) {
+    return forRequiredConnections(grid, r, c).or(() -> forAvailableConnections(grid, r, c));
+  }
+
+  private Optional<String> forRequiredConnections(String[][] grid, int r, int c) {
+    return Optional.ofNullable(toPrint.get(requiredConnections(grid, r, c)));
+  }
+
+  private Optional<String> forAvailableConnections(String[][] grid, int r, int c) {
+    return Optional.ofNullable(toPrint.get(allConnectable(grid, r, c)));
+  }
+
+  private Set<Direction> requiredConnections(String[][] grid, int r, int c) {
+    return connectable(grid, r, c).filter(d -> !d.from(grid, r, c).equals(".")).collect(toSet());
+  }
+
+  private Set<Direction> allConnectable(String[][] grid, int r, int c) {
+    return connectable(grid, r, c).collect(toSet());
+  }
+
+  private Stream<Direction> connectable(String[][] grid, int r, int c) {
+    return stream(Direction.values()).filter(d -> d.canConnect(grid, r, c));
   }
 
   private void repair2(String[][] grid) {
@@ -134,27 +149,17 @@ public class Day09_PeacefulParlor extends Solution<String[][], Long> {
     // traces and check that for a short loop.
   }
 
-  private boolean canConnect(String[][] grid, int r, int c, Direction d) {
-    int nr = r + d.row();
-    int nc = c + d.column();
-    return inBounds(grid, nr, nc) && connectsTo.get(grid[nr][nc]).contains(d.opposite());
-  }
-
   private long timing(String[][] grid) {
     long total = 0;
     for (int r = 0; r < grid.length; r++) {
       for (int c = 0; c < grid[r].length; c++) {
-        total += base(grid[r][c]) * (1 + r + 1000 * c);
+        total += baseScore(grid[r][c]) * (1 + r + 1000 * c);
       }
     }
     return total;
   }
 
-  private boolean inBounds(String[][] grid, int r, int c) {
-    return 0 <= r && r < grid.length && 0 <= c && c < grid[r].length;
-  }
-
-  private long base(String c) {
+  private long baseScore(String c) {
     return switch (c) {
       case "|" -> 2;
       case "-" -> 3;
